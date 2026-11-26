@@ -7,6 +7,7 @@ import android.os.Bundle;
 import android.util.Log;
 import android.widget.Button;
 import android.widget.Toast;
+import android.widget.TextView;
 
 import androidx.activity.result.ActivityResultLauncher;
 import androidx.activity.result.contract.ActivityResultContracts;
@@ -30,11 +31,14 @@ public class MenuActivity extends AppCompatActivity {
     private ActivityResultLauncher<Intent> googleSignInLauncher;
     private static final String TAG_LC = "Lifecycle";
     private Button btnGoogleSignIn, btnLogout, btnMain, btnLeaderboard;
+    private TextView tvStatusUser;
 
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
         setContentView(R.layout.activity_menu);
+
+        tvStatusUser = findViewById(R.id.tvStatusUser);
 
         // 1. Inisialisasi Firebase Auth & Google Sign-In
         mAuth = FirebaseAuth.getInstance();
@@ -118,26 +122,26 @@ public class MenuActivity extends AppCompatActivity {
 
     private void updateUI(FirebaseUser user) {
         if (user != null) {
+
+            tvStatusUser.setText("Login sebagai: " + user.getDisplayName() + "\n(" + user.getEmail() + ")");
+
             // Kondisi SUDAH LOGIN
             btnGoogleSignIn.setVisibility(View.GONE);
             btnLogout.setVisibility(View.VISIBLE);
-
-            // PILIH SALAH SATU CARA (Buka kunci tombol Mulai Main):
-            btnMain.setVisibility(View.VISIBLE);              // Cara 1: Tombol aktif & bisa diklik
+            btnMain.setVisibility(View.VISIBLE);
             btnLeaderboard.setVisibility(View.VISIBLE);
-            // btnMain.setVisibility(View.VISIBLE); // Cara 2: Munculkan tombol jika pakai Gone
 
-            Toast.makeText(this, "Terhubung Firebase: " + user.getDisplayName(), Toast.LENGTH_SHORT).show();
             Log.d("FirebaseAuth", "User aktif: " + user.getEmail() + " | UID: " + user.getUid());
+
         } else {
+
+            tvStatusUser.setText("Status: Belum login (Silakan Sign-In)");
+
             // Kondisi BELUM LOGIN / SUDAH LOGOUT
             btnGoogleSignIn.setVisibility(View.VISIBLE);
             btnLogout.setVisibility(View.GONE);
-
-            // PILIH SALAH SATU CARA (Kunci tombol Mulai Main):
-            btnMain.setVisibility(View.GONE);             // Cara 1: Tombol nonaktif (abu-abu)
+            btnMain.setVisibility(View.GONE);
             btnLeaderboard.setVisibility(View.GONE);
-            // btnMain.setVisibility(View.GONE);    // Cara 2: Sembunyikan tombol sepenuhnya
         }
     }
 
