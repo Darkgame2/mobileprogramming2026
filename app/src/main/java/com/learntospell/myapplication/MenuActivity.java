@@ -108,6 +108,7 @@ public class MenuActivity extends AppCompatActivity {
             Map<String, Object> dataUser = new HashMap<>();
             dataUser.put("uid", currentUser.getUid());
             dataUser.put("username", usernameBaru);
+            dataUser.put("highScore", 0); // <-- Tambahkan baris ini
 
             db.collection("users").document(currentUser.getUid())
                     .set(dataUser)
@@ -141,6 +142,11 @@ public class MenuActivity extends AppCompatActivity {
         // Tombol Pindah ke Halaman Game (MainActivity)
         btnMain.setOnClickListener(v -> {
             Intent intent = new Intent(MenuActivity.this, MainActivity.class);
+            startActivity(intent);
+        });
+
+        btnLeaderboard.setOnClickListener(v -> {
+            Intent intent = new Intent(MenuActivity.this, LeaderboardActivity.class);
             startActivity(intent);
         });
     }
