@@ -161,7 +161,7 @@ public class MainActivity extends AppCompatActivity {
         Intent intent = new Intent(this, RingkasanHasil.class);
         intent.putExtra("JUMLAH_BENAR", skorBenar);
         intent.putExtra("JUMLAH_SALAH", skorSalah);
-        intent.putExtra("JUMLAH_SOAL", JUMLAH_SOAL);
+        intent.putExtra("JUMLAH_SOAL", 1);
         intent.putExtra("LEVEL", kodeLevel());
         intent.putStringArrayListExtra("DAFTAR_SALAH", listSalah);
         startActivity(intent);
@@ -170,7 +170,7 @@ public class MainActivity extends AppCompatActivity {
         //tampilkanRingkasan();
     }
     private void tampilkanRingkasan(){
-        int nilai = skorBenar * 100 / JUMLAH_SOAL;
+        int nilai = skorBenar * 10 / JUMLAH_SOAL;
         new AlertDialog.Builder(this)
                 .setTitle("Sesi Selesai")
                 .setMessage("Level: "+ kodeLevel() + " Nilai: " + nilai)
@@ -199,7 +199,7 @@ public class MainActivity extends AppCompatActivity {
     private void letsPlay() {
 
         textSkor.setText("Soal no : "+ (soalKe+1) + " Benar : " + skorBenar + "  Salah: " + skorSalah);
-        if (soalKe >= JUMLAH_SOAL){
+        if (skorSalah >= 3){
             selesaiSesi();
             return;
         }
