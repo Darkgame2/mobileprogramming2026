@@ -18,8 +18,11 @@ import androidx.core.view.WindowInsetsCompat;
 
 import com.google.firebase.auth.FirebaseAuth;
 import com.google.firebase.auth.FirebaseUser;
+import com.google.firebase.firestore.DocumentReference;
+import com.google.firebase.firestore.DocumentSnapshot;
 import com.google.firebase.firestore.FirebaseFirestore;
 import com.google.firebase.firestore.SetOptions;
+import com.google.firebase.firestore.Transaction;
 
 import java.util.ArrayList;
 import java.util.HashMap;
@@ -69,7 +72,18 @@ public class RingkasanHasil extends AppCompatActivity {
             }
         });
 
-        simpanHighScore(benar * 100 / jumlah_soal);
+        int pengali = 1;
+        if ("Medium".equals(level)) {
+            pengali = 2;
+        } else if ("Hard".equals(level)) {
+            pengali = 3;
+        }
+
+        int nilaiDasar = benar * 100 / jumlah_soal;
+        int skorLeaderboard = nilaiDasar * pengali;
+
+        summaryText.append("\n Bonus Level (" + level + " x" + pengali + "): " + skorLeaderboard);
+        simpanHighScore(skorLeaderboard);
     }
 
     private void simpanHighScore(int nilaiBaru) {
@@ -78,27 +92,43 @@ public class RingkasanHasil extends AppCompatActivity {
 
         FirebaseFirestore db = FirebaseFirestore.getInstance();
         String uid = currentUser.getUid();
+        DocumentReference userRef = db.collection("users").document(uid);
 
-        db.collection("users").document(uid).get()
-                .addOnSuccessListener(documentSnapshot -> {
-                    long highScoreLama = 0;
-                    if (documentSnapshot.exists() && documentSnapshot.contains("highScore")) {
-                        Long skorTersimpan = documentSnapshot.getLong("highScore");
-                        if (skorTersimpan != null) {
-                            highScoreLama = skorTersimpan;
-                        }
-                    }
+        db.runTransaction((Transaction.Function<Boolean>) transaction -> {
+            DocumentSnapshot snapshot = transaction.get(userRef);
+            long highScoreLama = 0;
 
-                    if (nilaiBaru > highScoreLama) {
-                        Map<String, Object> updateSkor = new HashMap<>();
-                        updateSkor.put("highScore", nilaiBaru);
+            if (snapshot.exists() && snapshot.contains("highScore")) {
+                Long skorTersimpan = snapshot.getLong("highScore");
+                if (skorTersimpan != null) {
+                    highScoreLama = skorTersimpan;
+                }
+            }
 
-                        db.collection("users").document(uid)
-                                .set(updateSkor, SetOptions.merge())
-                                .addOnSuccessListener(unused ->
-                                        Toast.makeText(RingkasanHasil.this, "Rekor tertinggi baru: " + nilaiBaru + "!", Toast.LENGTH_SHORT).show()
-                                );
-                    }
-                });
+            if (nilaiBaru > highScoreLama) {
+                Map<String, Object> updateSkor = new HashMap<>();
+                updateSkor.put("highScore", nilaiBaru);
+
+                if (!snapshot.exists()) {
+                    updateSkor.put("uid", uid);
+                    String namaDefault = currentUser.getDisplayName() != null
+                            ? currentUser.getDisplayName() : "Pemain";
+                    updateSkor.put("username", namaDefault);
+                    transaction.set(userRef, updateSkor);
+                } else {
+                    transaction.set(userRef, updateSkor, SetOptions.merge());
+                }
+                return true;
+            }
+            return false;
+        }).addOnSuccessListener(isNewHighScore -> {
+            if (Boolean.TRUE.equals(isNewHighScore)) {
+                Toast.makeText(RingkasanHasil.this,
+                        "Rekor tertinggi baru: " + nilaiBaru + "!", Toast.LENGTH_SHORT).show();
+            }
+        }).addOnFailureListener(e -> {
+            Toast.makeText(RingkasanHasil.this,
+                    "Gagal menyimpan skor: " + e.getMessage(), Toast.LENGTH_SHORT).show();
+        });
     }
 }
